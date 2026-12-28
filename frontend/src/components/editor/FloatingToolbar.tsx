@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Editor } from '@tiptap/react';
 import { Bold, Italic, Underline, Strikethrough, Highlighter, Code, Sparkles, Wand2, Languages, ListTodo, MessageSquare } from 'lucide-react';
@@ -25,23 +25,26 @@ const ItemButton = ({
   onClick,
   children,
   className = "",
+  disabled = false,
 }: {
   active?: boolean;
   title: string;
   onClick: () => void;
   children: ReactNode;
   className?: string;
+  disabled?: boolean;
 }) => (
   <button
     type="button"
     title={title}
-    onMouseDown={(e) => {
-      e.preventDefault();
-      onClick();
-    }}
+    aria-label={title}
+    aria-pressed={active}
+    disabled={disabled}
+    onMouseDown={(e) => e.preventDefault()}
+    onClick={onClick}
     className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors ${
       active ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'
-    } ${className}`}
+    } disabled:opacity-40 disabled:cursor-not-allowed ${className}`}
   >
     {children}
   </button>
@@ -50,6 +53,10 @@ const ItemButton = ({
 export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingToolbarProps) => {
   const [visible, setVisible] = useState(false);
   const [position, setPosition] = useState<ToolbarPosition>({ top: 0, left: 0 });
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const hasSelectedText = Boolean(
+    editor?.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, '\n')
+  );
 
   const handleAiRefine = async () => {
     if (!editor) return;
@@ -140,12 +147,22 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
     };
 
     editor.on('selectionUpdate', updatePosition);
-    editor.on('blur', () => setVisible(false));
+    const handleEditorBlur = ({ event }: { event: FocusEvent }) => {
+      const nextTarget = event.relatedTarget;
+      if (
+        !(nextTarget instanceof Node)
+        || (!toolbarRef.current?.contains(nextTarget) && !editor.view.dom.contains(nextTarget))
+      ) {
+        setVisible(false);
+      }
+    };
+    editor.on('blur', handleEditorBlur);
     window.addEventListener('scroll', updatePosition, true);
     window.addEventListener('resize', updatePosition);
 
     return () => {
       editor.off('selectionUpdate', updatePosition);
+      editor.off('blur', handleEditorBlur);
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
     };
@@ -155,6 +172,16 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
 
   return (
     <div
+      ref={toolbarRef}
+      onBlur={(event) => {
+        const nextTarget = event.relatedTarget;
+        if (
+          !(nextTarget instanceof Node)
+          || (!event.currentTarget.contains(nextTarget) && !editor.view.dom.contains(nextTarget))
+        ) {
+          setVisible(false);
+        }
+      }}
       className="fixed z-40 -translate-x-1/2 rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur"
       style={{ top: position.top, left: position.left }}
     >
@@ -205,6 +232,7 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
         <ItemButton
           title="Add Comment"
           onClick={() => onAddComment?.()}
+          disabled={!onAddComment}
           className="hover:text-indigo-600 hover:bg-indigo-50"
         >
           <MessageSquare className="w-3.5 h-3.5 text-indigo-500" />
@@ -215,6 +243,7 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
         <ItemButton
           title="Refine Text"
           onClick={handleAiRefine}
+          disabled={!hasSelectedText}
           className="hover:text-indigo-600 hover:bg-indigo-50"
         >
           <Sparkles className="w-3.5 h-3.5" />
@@ -222,6 +251,7 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
         <ItemButton
           title="Summarize"
           onClick={handleAiSummarize}
+          disabled={!hasSelectedText}
           className="hover:text-amber-600 hover:bg-amber-50"
         >
           <div className="relative group">
@@ -239,6 +269,7 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
         <ItemButton
           title="Extract Action Items"
           onClick={handleAiActionItems}
+          disabled={!hasSelectedText}
           className="hover:text-emerald-600 hover:bg-emerald-50"
         >
           <ListTodo className="w-3.5 h-3.5" />
@@ -246,6 +277,7 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
         <ItemButton
           title="Translate to Hindi"
           onClick={handleAiTranslate}
+          disabled={!hasSelectedText}
           className="hover:text-rose-600 hover:bg-rose-50"
         >
           <Languages className="w-3.5 h-3.5" />
