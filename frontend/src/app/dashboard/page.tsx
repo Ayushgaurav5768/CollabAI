@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import axios from 'axios';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { formatDistanceToNow } from 'date-fns';
@@ -10,7 +11,7 @@ import { toast } from 'sonner';
 import {
   FileText, Plus, Trash2, LogOut, Loader2,
   Clock, Search, MoreVertical, Edit3,
-  FilePlus, LayoutGrid, ChevronRight, Upload, Sparkles,
+  FilePlus, LayoutGrid, ChevronRight, Upload, Sparkles, RefreshCw,
 } from 'lucide-react';
 import { PaginationControls } from '@/components/ui/PaginationControls';
 
@@ -41,9 +42,12 @@ export default function DashboardPage() {
   const router = useRouter();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [creating, setCreating] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const requestIdRef = useRef(0);
+  const documentsRequestsRef = useRef(new Map<string, { requestId: number; promise: Promise<void> }>());
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [menuOpen, setMenuOpen] = useState<string | null>(null);
@@ -64,26 +68,43 @@ export default function DashboardPage() {
   }, [searchInput]);
 
   const fetchDocuments = useCallback(async (page: number, q: string) => {
-    if (page === 1) setLoading(true);
-    try {
-      const { data } = await api.get('/documents', {
-        params: {
-          page,
-          pageSize: pagination.pageSize,
-          q,
-        },
-      });
-      setDocuments(data.documents || []);
-      setPagination((prev) => ({
-        ...prev,
-        ...(data.pagination || DEFAULT_PAGINATION),
-      }));
-    } catch (err) {
-      console.error('Failed to fetch documents', err);
-      toast.error('Failed to load documents');
-    } finally {
-      setLoading(false);
-    }
+    const key = JSON.stringify([page, pagination.pageSize, q]);
+    const inFlightRequest = documentsRequestsRef.current.get(key);
+    if (inFlightRequest?.requestId === requestIdRef.current) return inFlightRequest.promise;
+
+    const requestId = ++requestIdRef.current;
+    setLoading(true);
+    setLoadError(false);
+
+    const request = (async () => {
+      try {
+        const { data } = await api.get('/documents', {
+          params: {
+            page,
+            pageSize: pagination.pageSize,
+            q,
+          },
+        });
+        if (requestId !== requestIdRef.current) return;
+        setDocuments(data.documents || []);
+        setPagination((prev) => ({
+          ...prev,
+          ...(data.pagination || DEFAULT_PAGINATION),
+        }));
+      } catch (err) {
+        if (requestId !== requestIdRef.current) return;
+        console.error('Failed to fetch documents', err);
+        setLoadError(true);
+      } finally {
+        if (requestId === requestIdRef.current) setLoading(false);
+        if (documentsRequestsRef.current.get(key)?.requestId === requestId) {
+          documentsRequestsRef.current.delete(key);
+        }
+      }
+    })();
+
+    documentsRequestsRef.current.set(key, { requestId, promise: request });
+    return request;
   }, [pagination.pageSize]);
 
   useEffect(() => {
@@ -138,9 +159,11 @@ export default function DashboardPage() {
       await api.delete(`/documents/${id}`);
       toast.success('Document deleted');
       await fetchDocuments(pagination.page, searchQuery);
-    } catch (err: any) {
+    } catch (err) {
       console.error('Failed to delete document', id, err);
-      const msg = err.response?.data?.error || err.message;
+      const msg = axios.isAxiosError<{ error?: string }>(err)
+        ? err.response?.data?.error || err.message
+        : err instanceof Error ? err.message : 'Unknown error';
       toast.error(`Delete failed: ${msg}`);
     } finally {
       setDeletingId(null);
@@ -338,10 +361,25 @@ export default function DashboardPage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div role="status" aria-label="Loading documents" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[...Array(6)].map((_, i) => (
               <div key={i} style={{ backgroundColor: '#ffffff', border: '1px solid rgba(227,249,136,0.2)' }} className="h-44 rounded-2xl shadow-sm animate-pulse" />
             ))}
+          </div>
+        ) : loadError ? (
+          <div role="alert" style={{ backgroundColor: '#ffffff', border: '1px solid rgba(227,249,136,0.3)' }} className="flex flex-col items-center justify-center py-16 text-center rounded-2xl shadow-sm px-6 max-w-2xl mx-auto">
+            <h2 className="text-xl font-bold text-slate-800 mb-2">Couldn&apos;t load your documents</h2>
+            <p className="text-slate-400 mb-6 max-w-sm text-sm font-medium leading-relaxed">
+              Please check your connection and try again.
+            </p>
+            <button
+              onClick={() => void fetchDocuments(pagination.page, searchQuery)}
+              className="font-bold px-5 py-2.5 rounded-xl bg-[#f4fbe2] text-[#799602] hover:bg-[#eaf6c5] transition-colors flex items-center gap-2 cursor-pointer border border-[rgba(227,249,136,0.4)]"
+              type="button"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Try again
+            </button>
           </div>
         ) : documents.length === 0 ? (
           <div style={{ backgroundColor: '#ffffff', border: '1px solid rgba(227,249,136,0.3)' }} className="flex flex-col items-center justify-center py-20 text-center rounded-2xl shadow-sm px-6 max-w-2xl mx-auto">
@@ -503,7 +541,7 @@ export default function DashboardPage() {
             </div>
             <h3 className="text-xl font-bold text-slate-800 mb-2 tracking-tight">Wait, delete this?</h3>
             <p className="text-slate-400 text-sm font-medium leading-relaxed mb-6">
-              The document <span className="text-slate-700 font-bold">"{documents.find(d => d.id === confirmDeleteId)?.title}"</span> will be gone forever. This cannot be undone.
+              The document <span className="text-slate-700 font-bold">&quot;{documents.find(d => d.id === confirmDeleteId)?.title}&quot;</span> will be gone forever. This cannot be undone.
             </p>
             <div className="flex gap-3">
               <button
