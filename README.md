@@ -170,6 +170,14 @@ uvicorn main:app --reload --port 4000
 ```
 Backend runs at `http://localhost:4000` — API docs at `http://localhost:4000/docs`
 
+### Running Backend Tests
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest tests/test_auth.py
+```
+The test suite uses an isolated in-memory SQLite database via dependency overrides and does not require a live PostgreSQL/Neon connection.
+
 ### 3. Start the Frontend
 ```bash
 # In a new terminal
