@@ -51,6 +51,7 @@ interface ToolbarProps {
 interface ToolbarButtonProps {
   onClick: () => void;
   active?: boolean;
+  pressed?: boolean;
   disabled?: boolean;
   title: string;
   children: React.ReactNode;
@@ -66,11 +67,13 @@ const FONT_FAMILIES = [
 
 const FONT_SIZES = ['12px', '14px', '16px', '18px', '20px', '24px', '32px'];
 
-const ToolbarButton = ({ onClick, active, disabled, title, children, className }: ToolbarButtonProps) => (
+const ToolbarButton = ({ onClick, active, pressed, disabled, title, children, className }: ToolbarButtonProps) => (
   <button
     onClick={onClick}
     disabled={disabled}
     title={title}
+    aria-label={title}
+    aria-pressed={pressed}
     className={`min-w-[32px] h-8 px-1.5 rounded-md flex items-center justify-center transition-all text-sm border ${
       active
         ? 'bg-indigo-100 text-indigo-700 border-indigo-200'
@@ -103,6 +106,7 @@ const Select = ({
 }) => (
   <select
     title={title}
+    aria-label={title}
     value={value}
     disabled={disabled}
     onChange={(e) => onChange(e.target.value)}
@@ -229,6 +233,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleBold().run()}
             active={!!editor?.isActive('bold')}
+            pressed={!!editor?.isActive('bold')}
             disabled={!isReady}
             title="Bold"
           >
@@ -237,6 +242,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleItalic().run()}
             active={!!editor?.isActive('italic')}
+            pressed={!!editor?.isActive('italic')}
             disabled={!isReady}
             title="Italic"
           >
@@ -245,6 +251,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleUnderline().run()}
             active={!!editor?.isActive('underline')}
+            pressed={!!editor?.isActive('underline')}
             disabled={!isReady}
             title="Underline"
           >
@@ -253,6 +260,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleStrike().run()}
             active={!!editor?.isActive('strike')}
+            pressed={!!editor?.isActive('strike')}
             disabled={!isReady}
             title="Strikethrough"
           >
@@ -261,6 +269,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleCode().run()}
             active={!!editor?.isActive('code')}
+            pressed={!!editor?.isActive('code')}
             disabled={!isReady}
             title="Inline code"
           >
@@ -277,6 +286,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
              <div className="relative w-5 h-5 rounded border border-slate-200 overflow-hidden shadow-xs">
                 <input
                   type="color"
+                  aria-label="Text color"
                   disabled={!isReady}
                   value={activeColor}
                   onChange={(e) => editor?.chain().focus().setColor(e.target.value).run()}
@@ -290,6 +300,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
             <div className="relative w-5 h-5 rounded border border-slate-200 overflow-hidden shadow-xs">
               <input
                 type="color"
+                aria-label="Highlight color"
                 disabled={!isReady}
                 value={activeHighlight}
                 onChange={(e) => editor?.chain().focus().setHighlight({ color: e.target.value }).run()}
@@ -306,6 +317,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleBulletList().run()}
             active={!!editor?.isActive('bulletList')}
+            pressed={!!editor?.isActive('bulletList')}
             disabled={!isReady}
             title="Bullet List"
           >
@@ -314,6 +326,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleOrderedList().run()}
             active={!!editor?.isActive('orderedList')}
+            pressed={!!editor?.isActive('orderedList')}
             disabled={!isReady}
             title="Numbered List"
           >
@@ -322,6 +335,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleTaskList().run()}
             active={!!editor?.isActive('taskList')}
+            pressed={!!editor?.isActive('taskList')}
             disabled={!isReady}
             title="Task List"
           >
@@ -330,6 +344,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleBlockquote().run()}
             active={!!editor?.isActive('blockquote')}
+            pressed={!!editor?.isActive('blockquote')}
             disabled={!isReady}
             title="Quote"
           >
@@ -344,6 +359,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().setTextAlign('left').run()}
             active={!!editor?.isActive({ textAlign: 'left' })}
+            pressed={!!editor?.isActive({ textAlign: 'left' })}
             disabled={!isReady}
             title="Align Left"
           >
@@ -352,6 +368,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().setTextAlign('center').run()}
             active={!!editor?.isActive({ textAlign: 'center' })}
+            pressed={!!editor?.isActive({ textAlign: 'center' })}
             disabled={!isReady}
             title="Align Center"
           >
@@ -360,6 +377,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().setTextAlign('right').run()}
             active={!!editor?.isActive({ textAlign: 'right' })}
+            pressed={!!editor?.isActive({ textAlign: 'right' })}
             disabled={!isReady}
             title="Align Right"
           >
@@ -368,6 +386,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().setTextAlign('justify').run()}
             active={!!editor?.isActive({ textAlign: 'justify' })}
+            pressed={!!editor?.isActive({ textAlign: 'justify' })}
             disabled={!isReady}
             title="Justify"
           >
@@ -385,7 +404,11 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
                 const previousUrl = editor.getAttributes('link').href as string | undefined;
                 const url = window.prompt('Enter URL', previousUrl || 'https://');
                 if (url !== null) {
-                  url.trim() ? editor.chain().focus().setLink({ href: url.trim() }).run() : editor.chain().focus().unsetLink().run();
+                  if (url.trim()) {
+                    editor.chain().focus().setLink({ href: url.trim() }).run();
+                  } else {
+                    editor.chain().focus().unsetLink().run();
+                  }
                 }
               }
             }}
@@ -414,6 +437,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           <ToolbarButton
             onClick={() => editor?.chain().focus().toggleCodeBlock().run()}
             active={!!editor?.isActive('codeBlock')}
+            pressed={!!editor?.isActive('codeBlock')}
             disabled={!isReady}
             title="Code Block"
           >
