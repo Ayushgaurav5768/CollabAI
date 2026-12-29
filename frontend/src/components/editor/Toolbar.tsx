@@ -86,7 +86,7 @@ const ToolbarButton = ({ onClick, active, pressed, disabled, title, children, cl
 );
 
 const Divider = () => (
-  <div className="w-px h-6 mx-1 bg-slate-200 shrink-0" />
+  <div aria-hidden="true" className="w-px h-6 mx-1 bg-slate-200 shrink-0" />
 );
 
 const Select = ({
@@ -151,7 +151,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
   const isTableActive = !!editor?.isActive('table');
 
   return (
-    <div className="sticky top-0 z-50 border-b bg-white/95 backdrop-blur-sm border-slate-200 shadow-sm overflow-x-auto no-scrollbar shrink-0 min-h-[48px] flex items-center group/toolbar">
+    <div role="toolbar" aria-label="Editor formatting" className="sticky top-0 z-50 border-b bg-white/95 backdrop-blur-sm border-slate-200 shadow-sm overflow-x-auto no-scrollbar shrink-0 min-h-[48px] flex items-center group/toolbar">
       {/* Scroll indicators */}
       <div className="absolute left-0 top-0 bottom-0 w-8 bg-linear-to-r from-white to-transparent pointer-events-none opacity-0 group-hover/toolbar:opacity-100 transition-opacity z-10" />
       <div className="absolute right-0 top-0 bottom-0 w-8 bg-linear-to-l from-white to-transparent pointer-events-none opacity-0 group-hover/toolbar:opacity-100 transition-opacity z-10" />
@@ -180,7 +180,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
         {/* Text Style Group */}
         <div className="flex items-center gap-1">
           <Select
-            title="Heading"
+            title="Heading style"
             disabled={!isReady}
             value={isReady ? headingLevel : 'paragraph'}
             onChange={(value) => {
@@ -202,7 +202,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           </Select>
 
           <Select
-            title="Font"
+            title="Font family"
             disabled={!isReady}
             value={isReady ? activeFontFamily : 'Inter, sans-serif'}
             onChange={(value) => editor?.chain().focus().setFontFamily(value).run()}
@@ -214,7 +214,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
           </Select>
 
           <Select
-            title="Size"
+            title="Font size"
             disabled={!isReady}
             value={isReady ? activeFontSize : '16px'}
             onChange={(value) => editor?.chain().focus().setFontSize(value).run()}
@@ -510,7 +510,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
 
       <input
         ref={fileInputRef}
-        type="file"
+        type="file" aria-label="Upload image"
         accept="image/*"
         className="hidden"
         onChange={(event) => {

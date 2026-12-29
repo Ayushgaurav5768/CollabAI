@@ -17,7 +17,7 @@ interface ToolbarPosition {
   left: number;
 }
 
-const Divider = () => <div className="w-px h-4 bg-slate-200 mx-0.5" />;
+const Divider = () => <div aria-hidden="true" className="w-px h-4 bg-slate-200 mx-0.5" />;
 
 const ItemButton = ({
   active,
@@ -182,7 +182,7 @@ export const FloatingToolbar = ({ editor, onAiCommand, onAddComment }: FloatingT
           setVisible(false);
         }
       }}
-      className="fixed z-40 -translate-x-1/2 rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur"
+      role="toolbar" aria-label="Text formatting" className="fixed z-40 -translate-x-1/2 rounded-xl border border-slate-200 bg-white/95 p-1.5 shadow-xl backdrop-blur"
       style={{ top: position.top, left: position.left }}
     >
       <div className="flex items-center gap-1">
